@@ -237,6 +237,22 @@ function isRunningBoardServicesLog(simLog: SimControlLog): boolean {
   return simLog.subsystem === 'com.apple.runningboard';
 }
 
+// System media, graphics, and text-recognition frameworks log errors from the Simulator's
+// own services which the user can't act on.
+// [VideoToolbox] ... / [MediaToolbox] ... / [CoreGraphics] ... / [VisionKitCore] ... / [TranslationUI] ...
+const NOISY_SYSTEM_IMAGES = new Set([
+  'VideoToolbox',
+  'MediaToolbox',
+  'CoreMedia',
+  'CoreGraphics',
+  'TranslationUI',
+  'VisionKitCore',
+]);
+
+function isSystemMediaFrameworkLog(simLog: SimControlLog): boolean {
+  return !!simLog.source?.image && NOISY_SYSTEM_IMAGES.has(simLog.source.image);
+}
+
 function formatMessage(simLog: SimControlLog): string {
   // TODO: Maybe change "TCC" to "Consent" or "System".
   const category = chalk.gray(`[${simLog.source?.image ?? simLog.subsystem}]`);
@@ -255,7 +271,8 @@ export function onMessage(simLog: SimControlLog) {
       !isReactLog(simLog) &&
       !isCoreTelephonyLog(simLog) &&
       !isWebKitLog(simLog) &&
-      !isRunningBoardServicesLog(simLog)
+      !isRunningBoardServicesLog(simLog) &&
+      !isSystemMediaFrameworkLog(simLog)
     ) {
       hasLogged = true;
       // Sim: This app has crashed because it attempted to access privacy-sensitive data without a usage description.  The app's Info.plist must contain an NSCameraUsageDescription key with a string value explaining to the user how the app uses this data.
